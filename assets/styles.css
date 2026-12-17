@@ -176,11 +176,24 @@ details p{color:var(--muted);padding:0 0 20px;max-width:46ch}
   .t-own h3{white-space:normal}
   .close{grid-template-columns:1fr}
 }
+.viewport.phone{background:transparent;aspect-ratio:1/1;max-height:760px}
+.viewport.phone iframe{border-radius:28px;box-shadow:0 0 0 8px #2c2c2c,0 0 0 9px rgba(229,228,224,.25)}
+@media (max-width:980px) and (min-width:641px){.viewport{aspect-ratio:4/3}}
 @media (max-width:640px){
+  .stage-wrap{padding:0 8px}
+  .stage{padding:12px;gap:12px;border-radius:22px}
+  .viewport{aspect-ratio:auto;height:min(78vh,680px);min-height:460px}
+  .viewport iframe{border-radius:0}
+  .chrome{padding:6px}
+  .url{text-align:left;font-size:12px}
+  .open{padding:9px 14px;font-size:13px}
+  .tab{padding:12px 18px}
+  .tab .nm{font-size:16px}
+  .views button{padding:10px 16px;font-size:14px}
+  .screen-note{font-size:13px}
   .bar nav a:not(.pill){display:none}
   .cta{min-height:420px}
   .orb{width:200px;height:200px;right:-50px;top:-60px}
-  .viewport{aspect-ratio:4/5}
   .bento{grid-template-columns:1fr}
   .t-roles,.t-run,.t-rep,.t-back{grid-column:1/-1}
   .rows li{grid-template-columns:56px 1fr}

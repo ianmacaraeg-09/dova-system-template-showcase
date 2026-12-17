@@ -1,5 +1,5 @@
 const TEMPLATES = [
-  { id: 'ems', name: 'People & Payroll', url: 'demos/ems/',
+  { id: 'ems', name: 'People & Payroll', url: 'demos/ems/', minVw: 720,
     desc: 'Employee records, attendance, leave, Philippine payroll, loans, company files and reports.',
     tags: ['Payroll engine', 'Leave approvals', 'Excel import', 'Roles'],
     views: [['Administrator', 'demos/ems/?role=admin'], ['Employee', 'demos/ems/?role=employee'], ['Support', 'demos/ems/?role=support']],
@@ -14,7 +14,7 @@ const TEMPLATES = [
     tags: ['Day sheet', 'Unpaid list', 'AI payment inbox', 'Phone view'],
     views: [['Day sheet', 'demos/clinic/#/app'], ['Unpaid list', 'demos/clinic/#/app/unpaid'], ['Payment inbox', 'demos/clinic/#/app/inbox'], ['Doctor quick view', 'demos/clinic/#/app/quick'], ['Patient booking', 'demos/clinic/#/book']],
     note: 'Staff confirm every AI-proposed payment match. Nothing is recorded by itself.' },
-  { id: 'hospitality', name: 'Hotel & Café', url: 'demos/hospitality/',
+  { id: 'hospitality', name: 'Hotel & Café', url: 'demos/hospitality/', minVw: 470,
     desc: 'Guest booking site, reservations, rack chart, point of sale with room charges, inventory, HR and payroll.',
     tags: ['Booking engine', 'Rack chart', 'POS + room charge', 'Multi-property'],
     views: [['Guest website', 'demos/hospitality/#/'], ['Book a stay', 'demos/hospitality/#/book'], ['Dashboard', 'demos/hospitality/#/app'], ['Rooms', 'demos/hospitality/#/app/rooms'], ['Point of sale', 'demos/hospitality/#/app/pos']],
@@ -44,18 +44,36 @@ TEMPLATES.forEach((t, i) => {
 function fit() {
   const t = TEMPLATES.find((x) => x.id === current); if (!t) return;
   const w = vp.clientWidth, h = vp.clientHeight;
-  const vw = (w < 640 || t.mobile) ? 420 : 1280;
-  const s = w / vw;
+  const small = w < 640;
+  // phone-sized demo on a wide screen: show it as a centred phone
+  const phone = !!t.mobile && !small;
+  vp.classList.toggle('phone', phone);
+  let vw, s, left = 0;
+  // real size where the demo fits a phone (text stays readable); scale down only as far as a wider demo needs
+  if (small) { vw = Math.max(w, t.minVw || 0); s = w / vw; }
+  else if (phone) { vw = 390; s = Math.min(h / 800, w / 390); left = (w - vw * s) / 2; }
+  else { vw = w < 980 ? 820 : 1280; s = w / vw; }
   frame.style.width = vw + 'px';
   frame.style.height = h / s + 'px';
+  frame.style.left = left + 'px';
   frame.style.transform = `scale(${s})`;
 }
 new ResizeObserver(fit).observe(vp);
 
+const noHash = (s) => (s || '').split('#')[0];
 function load(src) {
-  loading.classList.remove('off'); frame.classList.remove('ready');
-  frame.onload = () => { frame.classList.add('ready'); loading.classList.add('off'); };
-  frame.src = src;
+  const prev = frame.getAttribute('src');
+  const hashOnly = prev && noHash(prev) === noHash(src) && frame.classList.contains('ready');
+  const show = () => { frame.classList.add('ready'); loading.classList.add('off'); };
+  if (hashOnly) {
+    // Same page, different #route: the browser won't fire another load event, so just switch the route
+    frame.setAttribute('src', src); show();
+    try { frame.contentWindow.location.hash = src.split('#')[1] || ''; } catch (e) {}
+  } else {
+    loading.classList.remove('off'); frame.classList.remove('ready');
+    frame.onload = show;
+    frame.src = src;
+  }
   $('#url').textContent = location.host + '/' + src.replace(/^\.?\//, '');
   $('#open').href = src;
 }
@@ -64,6 +82,8 @@ function select(id, scroll) {
   const t = TEMPLATES.find((x) => x.id === id); if (!t) return;
   current = id; curView = 0;
   rail.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.id === id)));
+  const sel = rail.querySelector('.tab[aria-selected=true]');
+  if (sel && rail.scrollWidth > rail.clientWidth) rail.scrollTo({ left: sel.offsetLeft - 12, behavior: 'smooth' });
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.pick === id));
   const v = $('#views'); v.innerHTML = '';
   t.views.forEach(([label, src], i) => {
@@ -76,7 +96,7 @@ function select(id, scroll) {
     v.appendChild(b);
   });
   v.style.display = t.views.length > 1 ? '' : 'none';
-  $('#note').innerHTML = t.note;
+  $('#note').innerHTML = t.note + (t.id === 'ems' && innerWidth < 640 ? ' Built for a laptop, so it is shown scaled down here.' : '');
   fit(); load(t.views[0][1]);
   if (scroll) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
